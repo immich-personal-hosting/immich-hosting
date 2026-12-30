@@ -19,12 +19,14 @@ metadata:
   namespace: immich
 spec:
   interval: 30m
+  # Major upgrades run database migrations at server start; the 5m default can expire mid-migration.
+  timeout: 20m
   suspend: false
   releaseName: immich
   chart:
     spec:
       chart: immich
-      version: "0.13.4"
+      version: "0.14.0"
       sourceRef:
         kind: HelmRepository
         name: immich
@@ -34,7 +36,9 @@ spec:
       retries: 3
   upgrade:
     remediation:
-      retries: 3
+      # 0 for the v4 upgrade: a remediation rollback would start v3 against a database already
+      # migrated to v4. Restore to 3 once v4 is confirmed healthy.
+      retries: 0
   valuesFrom:
     - kind: ConfigMap
       name: immich-values
