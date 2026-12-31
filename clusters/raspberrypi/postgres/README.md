@@ -46,3 +46,22 @@ volume. Same reasoning, same annotation, as `clusters/raspberrypi/namespaces/nam
 Note the `Deployment`/`Service` do **not** carry this annotation (only the volume needs it);
 that's exactly why the two-PR sequence above exists — anything without the annotation is
 fair game for a Kustomization's GC finalizer.
+
+## Upgrade record: Postgres 14 to 19 (2026-12-30)
+
+Postgres 14.18 / VectorChord 0.4.3 became 19.0 / 1.5.0 using Immich's one-time
+`19-vectorchord1.5.0-upgrade` image, right after Immich moved to v4.0.1. Row counts matched
+before and after (79,320 assets / 2 users / 9 albums / 70,046 embeddings / 152,084 faces),
+Immich rebuilt `clip_index` and `face_index`, and `immich-admin schema-check` was clean.
+
+- **Layout:** the live data is in `19/` inside the data directory. The old data is in `14.bak/`.
+- **Roll back to 14:** suspend Flux, scale the server and Postgres to 0, move `19/` out of the
+  data directory, move the contents of `14.bak/` back up into it, restore the Postgres 14 image
+  in `deployment.yaml`, then resume Flux. Database changes made since the upgrade are lost.
+- **Backups kept on omv** in the `k8s/` directory next to the data: `pre-pg19.dump` (Immich v4,
+  Postgres 14) and `pre-v4-nightly.sql.gz` (Immich v3.4.2). Delete these and `14.bak/` only after
+  a Postgres 19 dump has been test-restored.
+- **Large dumps:** do not stream them through `kubectl exec`; the connection dropped twice during
+  this upgrade. Run `pg_dump -f` inside the container on omv and copy the file out.
+- **Restoring:** the `\restrict` workaround in `MIGRATION-TO-OMV.md` was for the Postgres 14.18
+  image. It has not been rechecked on 19.

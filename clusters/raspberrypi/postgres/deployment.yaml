@@ -15,8 +15,8 @@
 #
 # KNOWN GAPS (see immich-infra/docs/CURRENT_STATE.md "Known gaps"):
 #   - single replica, no HA/read replicas, no Patroni/operator
-#   - backups: Immich's nightly dump to omv; restore rehearsed 2026-09-20 (needs the \restrict lines
-#     stripped, see MIGRATION-TO-OMV.md); no off-box copy yet
+#   - backups: Immich's nightly dump to omv; restore rehearsed 2026-09-20 on Postgres 14, not
+#     yet on 19 (see README.md); no off-box copy yet
 # The password now comes from the SOPS-managed Secret immich-postgres-credentials. Note
 # POSTGRES_PASSWORD is only honoured when the data directory is first initialised; the live role
 # password was changed with ALTER ROLE.
@@ -45,11 +45,10 @@ spec:
         kubernetes.io/hostname: "omv"
       containers:
         - name: postgres
-          # TEMPORARY: the -upgrade image converts the Postgres 14 data to 19 on first start. The new
-          # cluster lands in <data dir>/19 and the old one is kept in <data dir>/14.bak. Once verified,
-          # switch to the same tag without -upgrade. Never go back to a 14 image without first
-          # restoring 14.bak. The script only runs when the first arg is `postgres`, so keep `args`.
-          image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade@sha256:2f889bba4bae8f4dea738d6211339cd062a9ff59793d8eeafc820e2874c4d5ed
+          # Upgraded from Postgres 14 on 2026-12-30 (see README.md in this directory). The live data
+          # is in <data dir>/19; the image finds it there by itself, so PGDATA is not set. A different
+          # major version cannot read this data: use that version's -upgrade image to move up.
+          image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0@sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3
           args:
             - postgres
             - -c
