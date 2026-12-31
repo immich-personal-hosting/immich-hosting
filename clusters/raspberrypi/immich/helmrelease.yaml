@@ -36,9 +36,9 @@ spec:
       retries: 3
   upgrade:
     remediation:
-      # 0 for the v4 upgrade: a remediation rollback would start v3 against a database already
-      # migrated to v4. Restore to 3 once v4 is confirmed healthy.
-      retries: 0
+      # Set to 0 for major Immich upgrades: a remediation rollback would start the old version
+      # against a database already migrated to the new one.
+      retries: 3
   valuesFrom:
     - kind: ConfigMap
       name: immich-values

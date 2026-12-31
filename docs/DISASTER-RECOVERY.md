@@ -26,8 +26,8 @@ Scope: the Pi (`raspberrypi`), the only k3s server, is lost or its SD card is de
 ## 1. Preconditions for the rebuilt Pi [V unless noted]
 
 - Debian 13 (Raspberry Pi OS "trixie"), **arm64** (`aarch64`); the original ran kernel `6.18.39+rpt-rpi-2712`.
-- Hostname **`raspberrypi`**, and it must come up at **192.168.1.161** and resolve as `raspberrypi` from the other machines. Today `raspberrypi` resolves through the **router's DNS** (`raspberrypi.mynetworksettings.com`), not a hosts file. Both nodes get their address by DHCP and **both have a DHCP reservation on the router** (confirmed by the owner 2026-09-20; reservations are by MAC: `omv` eth0 `2c:cf:67:3f:b3:05`, Pi wlan0 `2c:cf:67:ec:fb:af`, Pi eth0 `2c:cf:67:ec:fb:ae`). A rebuilt Pi with a different network card has a different MAC, so update the reservation.
-- **Network:** the original Pi is on **Wi-Fi (`wlan0`)** and its Ethernet port (`eth0`) has no cable. Prefer a cable on rebuild: the control plane and the pod network should not depend on wireless. The Wi-Fi name and password are not stored anywhere in Git: [?].
+- Hostname **`raspberrypi`**, and it must come up at **192.168.1.161** and resolve as `raspberrypi` from the other machines. Today `raspberrypi` resolves through the **router's DNS** (`raspberrypi.mynetworksettings.com`), not a hosts file. Both nodes get their address by DHCP and **both have a DHCP reservation on the router** (confirmed by the owner 2026-09-20; since 2026-12-30 the Pi's .161 is reserved for eth0, not wlan0; reservations are by MAC: `omv` eth0 `2c:cf:67:3f:b3:05`, Pi wlan0 `2c:cf:67:ec:fb:af`, Pi eth0 `2c:cf:67:ec:fb:ae`). A rebuilt Pi with a different network card has a different MAC, so update the reservation.
+- **Network:** since 2026-12-30 the Pi is on **Ethernet (`eth0`)** at 192.168.1.161, with Wi-Fi switched off (`nmcli radio wifi off`). Do not run both at once: the Pi then has two addresses on the same network, and nodes and DNS disagree about which to use. The Wi-Fi name and password are not stored anywhere in Git: [?].
 
 ## 2. Install k3s on the Pi
 
@@ -139,7 +139,7 @@ README.md) is actually merged and reconciling.
 ## 8. Variants and things that differ
 
 ### 8.1 Postgres still on the Pi (before the migration)
-The database is gone with the SD card. Restore the newest dump from `omv:/export/storage/Personal/Immich/backups/` into a fresh Postgres **with the `\restrict` lines stripped** (the documented `gunzip < dump | psql` fails on this image); the exact command and a measured 125 s restore time are in `clusters/raspberrypi/postgres/MIGRATION-TO-OMV.md`.
+The database is gone with the SD card. Restore the newest dump from `omv:/export/storage/Personal/Immich/backups/` into a fresh Postgres **with the `\restrict` lines stripped** (the documented `gunzip < dump | psql` failed on the Postgres 14.18 image; not rechecked on 19); the exact command and a measured 125 s restore time are in `clusters/raspberrypi/postgres/MIGRATION-TO-OMV.md`.
 
 ### 8.2 The age key is lost (and so is every copy)
 The encrypted secrets are unreadable and must be replaced, not decrypted:
@@ -168,5 +168,5 @@ Out of scope: the photos, database dumps and Grafana/Prometheus data exist only 
 - [x] DHCP reservations exist for both nodes (owner, 2026-09-20).
 - [x] **The age key is backed up** (owner, 2026-09-20): a copy in the password manager, and a passphrase-encrypted file `immich-hosting-age-key.txt.age` (its passphrase is in the password manager). Both were verified: the decrypted copy hashes to `12ca947af7b6` and decrypts the repo's secrets (`DECRYPT OK`). **Still to do:** the `.age` file is currently in the owner's home folder, so move it to an offline USB drive kept apart from these machines. [name of the password-manager entry and the USB's location: to be filled in, names only, never the key]
 - [x] No GitHub token is needed by Flux (dropped 2026-09-20; the repository is public). The old personal access token should be revoked on GitHub.
-- [ ] Will the rebuilt Pi use Ethernet? (Its Wi-Fi credentials are not in Git.)
+- [x] Will the rebuilt Pi use Ethernet? Yes, as the current one does since 2026-12-30.
 - [ ] Has a drill ever been run? (No, as of 2026-09-20.)
